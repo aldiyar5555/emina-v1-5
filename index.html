@@ -2,51 +2,107 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Эмина — v1.5 (prod)</title>
   <style>
     :root {
-      --bg: #0e1017;
-      --card: #161a26;
+      --bg: #07080d;
+      --card: rgba(20, 24, 38, 0.72);
       --accent: #a50044;
       --accent-2: #edbb00;
       --rose: #ff6b9d;
       --text: #f5f7fb;
       --muted: #a6b0c3;
-      --border: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 15% 0%, rgba(165, 0, 68, 0.35), transparent 45%),
-        radial-gradient(circle at 85% 10%, rgba(237, 187, 0, 0.18), transparent 42%),
+        radial-gradient(circle at 12% 0%, rgba(165, 0, 68, 0.45), transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(237, 187, 0, 0.24), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(0, 77, 152, 0.28), transparent 50%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 20px 14px 64px;
+      padding: 20px 14px 72px;
+      overflow-x: hidden;
+      position: relative;
     }
-    .wrap { max-width: 580px; margin: 0 auto; }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .wrap {
+      max-width: 580px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
     .badge {
       display: inline-block;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
       color: var(--accent-2);
       background: rgba(237, 187, 0, 0.12);
-      border: 1px solid rgba(237, 187, 0, 0.35);
+      border: 1px solid rgba(237, 187, 0, 0.4);
       padding: 6px 12px;
       border-radius: 999px;
+      animation: fadeDown 0.7s ease both;
     }
-    h1 { font-size: 32px; margin: 14px 0 8px; line-height: 1.15; }
-    .sub { color: var(--muted); font-size: 15px; line-height: 1.55; margin: 0 0 18px; }
+
+    h1 {
+      font-size: 32px;
+      margin: 14px 0 8px;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #ffffff, #ffe066, #ff85b3);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: fadeDown 0.85s ease both;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+      margin: 0 0 18px;
+      animation: fadeDown 1s ease both;
+    }
+
     .card {
       background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 18px;
       margin-bottom: 14px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .timer-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -54,31 +110,53 @@
       margin-top: 10px;
     }
     .box {
-      background: rgba(255,255,255,0.03);
+      background: rgba(255,255,255,0.04);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 11px 6px;
+      padding: 11px 4px;
       text-align: center;
+      animation: pulseGlow 3s ease-in-out infinite;
     }
     .num {
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 700;
       color: var(--accent-2);
       font-variant-numeric: tabular-nums;
     }
     .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .tag {
       font-size: 13px;
-      padding: 6px 11px;
+      padding: 7px 12px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.06);
       border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
     }
+    .tag:active, .tag.active {
+      transform: scale(0.95);
+      background: rgba(237, 187, 0, 0.18);
+      border-color: rgba(237, 187, 0, 0.6);
+    }
+
     .commit {
       border-left: 2px solid var(--rose);
       padding-left: 14px;
       margin: 14px 0;
+      position: relative;
+    }
+    .commit::before {
+      content: "";
+      position: absolute;
+      left: -6px;
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--rose);
+      box-shadow: 0 0 10px var(--rose);
     }
     .hash {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -87,63 +165,114 @@
     }
     .commit-title { font-weight: 600; margin: 3px 0; }
     .commit-desc { color: var(--muted); font-size: 14px; line-height: 1.48; margin: 0; }
+
     .note-box {
-      background: rgba(165, 0, 68, 0.14);
-      border: 1px solid rgba(255, 107, 157, 0.32);
+      background: rgba(165, 0, 68, 0.18);
+      border: 1px solid rgba(255, 107, 157, 0.35);
       border-radius: 16px;
       padding: 15px;
       line-height: 1.55;
       font-size: 14px;
     }
+
     .coupons { display: grid; gap: 10px; margin-top: 10px; }
     .coupon {
-      padding: 12px 14px;
+      padding: 13px 14px;
       border-radius: 14px;
-      background: rgba(255,255,255,0.03);
-      border: 1px dashed rgba(237, 187, 0, 0.45);
+      background: rgba(255,255,255,0.04);
+      border: 1px dashed rgba(237, 187, 0, 0.5);
       font-size: 14px;
       line-height: 1.45;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
     }
+    .coupon:active { transform: scale(0.98); }
+    .coupon.booked {
+      background: rgba(237, 187, 0, 0.16);
+      border-style: solid;
+      border-color: var(--accent-2);
+    }
+    .status-pill {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+    .coupon.booked .status-pill {
+      background: var(--accent-2);
+      color: #111;
+      font-weight: 700;
+    }
+
     .cta-area {
       position: relative;
-      min-height: 124px;
+      min-height: 130px;
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
       justify-content: center;
       margin-top: 12px;
+      overflow: hidden;
     }
     button {
       border: 0;
       border-radius: 14px;
-      padding: 13px 22px;
+      padding: 14px 24px;
       font-size: 15px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
     }
     #yesBtn {
       background: linear-gradient(135deg, #edbb00, #ffe066);
       color: #141414;
+      box-shadow: 0 8px 24px rgba(237, 187, 0, 0.35);
+      transition: transform 0.18s ease;
     }
+    #yesBtn:active { transform: scale(0.94); }
     #noBtn {
-      background: rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.1);
       color: var(--text);
       position: relative;
-      transition: transform 0.15s ease;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .result {
       display: none;
       margin-top: 14px;
-      padding: 14px;
-      border-radius: 14px;
-      background: rgba(237, 187, 0, 0.14);
-      border: 1px solid rgba(237, 187, 0, 0.45);
+      padding: 15px;
+      border-radius: 16px;
+      background: rgba(237, 187, 0, 0.16);
+      border: 1px solid rgba(237, 187, 0, 0.5);
       line-height: 1.55;
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: inset 0 0 0 rgba(237, 187, 0, 0); }
+      50% { box-shadow: inset 0 0 14px rgba(237, 187, 0, 0.08); }
     }
   </style>
 </head>
 <body>
+  <canvas id="fx-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
   <div class="wrap">
     <span class="badge">release: 24.05 • prod: 16.06.2025 • FR C1 • Barça 10</span>
     <h1>Эмина — mon amour, v1.5</h1>
@@ -151,16 +280,16 @@
       Полтора года уже есть — и даже через километры между нами ты остаёшься моим главным апдейтом.
     </p>
 
-    <div class="card">
+    <div class="card visible">
       <div style="font-size:13px;color:var(--muted);">Аптайм от 16 июня 2025:</div>
       <div class="timer-grid">
         <div class="box"><div class="num" id="years">1</div><div class="lbl">год</div></div>
-        <div class="box"><div class="num" id="months">6</div><div class="lbl">месяцев</div></div>
+        <div class="box"><div class="num" id="months">6</div><div class="lbl">мес.</div></div>
         <div class="box"><div class="num" id="days">9</div><div class="lbl">дней</div></div>
-        <div class="box"><div class="num" id="totalDays">0</div><div class="lbl">всего дней</div></div>
+        <div class="box"><div class="num" id="secs">00</div><div class="lbl">сек.</div></div>
       </div>
 
-      <div class="tags">
+      <div class="tags" id="tags">
         <span class="tag">🍗 KFC &amp; Hardee's</span>
         <span class="tag">💐 Цветы</span>
         <span class="tag">🇫🇷 Французский C1</span>
@@ -211,12 +340,24 @@
     </div>
 
     <div class="card">
-      <div style="font-size:13px;color:var(--muted);">API подарков (активируется при встрече):</div>
+      <div style="font-size:13px;color:var(--muted);">API подарков (нажми, чтобы забронировать):</div>
       <div class="coupons">
-        <div class="coupon"><strong>GET /carry-me</strong> — безлимит «на ручки» по первому запросу.</div>
-        <div class="coupon"><strong>POST /kfc-hardees</strong> — сет на выбор без споров о калориях.</div>
-        <div class="coupon"><strong>POST /flowers</strong> — букет без повода и без торга.</div>
-        <div class="coupon"><strong>GET /el-clasico-night</strong> — плед, «Барса», Месси в хайлайтах и наш плейлист.</div>
+        <div class="coupon">
+          <span><strong>GET /carry-me</strong> — безлимит «на ручки» по первому запросу.</span>
+          <span class="status-pill">выбрать</span>
+        </div>
+        <div class="coupon">
+          <span><strong>POST /kfc-hardees</strong> — сет на выбор без споров о калориях.</span>
+          <span class="status-pill">выбрать</span>
+        </div>
+        <div class="coupon">
+          <span><strong>POST /flowers</strong> — букет без повода и без торга.</span>
+          <span class="status-pill">выбрать</span>
+        </div>
+        <div class="coupon">
+          <span><strong>GET /el-clasico-night</strong> — плед, «Барса», Месси и наш плейлист.</span>
+          <span class="status-pill">выбрать</span>
+        </div>
       </div>
     </div>
 
@@ -224,8 +365,8 @@
       <div style="font-weight:600;margin-bottom:6px;">Запрос на следующий релиз:</div>
       <div style="color:var(--muted);font-size:14px;">Остаёшься моим главным человеком ещё на миллион коммитов?</div>
       <div class="cta-area">
-        <button id="yesBtn">Oui, конечно</button>
-        <button id="noBtn">Non (404)</button>
+        <button id="yesBtn" type="button">Oui, конечно ✨</button>
+        <button id="noBtn" type="button">Non (404)</button>
       </div>
       <div class="result" id="result">
         <strong>Merged into main!</strong> Ну Эминаааа, спасибо за 24 мая, за 1,5 года с 16 июня и за то, что ты есть. Жду встречи.
@@ -234,47 +375,172 @@
   </div>
 
   <script>
+    // 1. Живой таймер от 16 июня 2025
     const start = new Date(2025, 5, 16, 0, 0, 0);
     function updateTimer() {
       const now = new Date();
-      const diffMs = Math.max(0, now - start);
-      const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
       let years = now.getFullYear() - start.getFullYear();
       let months = now.getMonth() - start.getMonth();
       let days = now.getDate() - start.getDate();
 
       if (days < 0) {
         months -= 1;
-        const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-        days += prevMonthLastDay;
+        days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
       }
       if (months < 0) {
         years -= 1;
         months += 12;
       }
 
+      const secs = String(now.getSeconds()).padStart(2, '0');
       document.getElementById('years').textContent = Math.max(0, years);
       document.getElementById('months').textContent = Math.max(0, months);
       document.getElementById('days').textContent = Math.max(0, days);
-      document.getElementById('totalDays').textContent = totalDays;
+      document.getElementById('secs').textContent = secs;
     }
     updateTimer();
+    setInterval(updateTimer, 1000);
 
+    // 2. Плавное появление карточек при прокрутке
+    const cards = document.querySelectorAll('.card');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible');
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      cards.forEach((c) => io.observe(c));
+    } else {
+      cards.forEach((c) => c.classList.add('visible'));
+    }
+
+    // 3. Интерактивные теги
+    document.querySelectorAll('.tag').forEach((tag) => {
+      tag.addEventListener('click', () => {
+        tag.classList.toggle('active');
+      });
+    });
+
+    // 4. Интерактивные купоны
+    document.querySelectorAll('.coupon').forEach((coupon) => {
+      coupon.addEventListener('click', () => {
+        const booked = coupon.classList.toggle('booked');
+        const pill = coupon.querySelector('.status-pill');
+        pill.textContent = booked ? 'бронь ✓' : 'выбрать';
+        if (booked) launchConfetti(35);
+      });
+    });
+
+    // 5. Мерцающие звёзды на фоне
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let stars = [];
+    function resizeFx() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+      stars = Array.from({ length: 55 }, () => ({
+        x: Math.random() * fxCanvas.width,
+        y: Math.random() * fxCanvas.height,
+        r: Math.random() * 1.6 + 0.4,
+        a: Math.random(),
+        d: (Math.random() * 0.015 + 0.005) * (Math.random() < 0.5 ? 1 : -1)
+      }));
+    }
+    resizeFx();
+    window.addEventListener('resize', resizeFx);
+    function drawStars() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      stars.forEach((s) => {
+        s.a += s.d;
+        if (s.a <= 0.1 || s.a >= 1) s.d *= -1;
+        fxCtx.fillStyle = `rgba(255, 232, 160, ${s.a})`;
+        fxCtx.beginPath();
+        fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        fxCtx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+    drawStars();
+
+    // 6. Салют из конфетти
+    const cCanvas = document.getElementById('confetti-canvas');
+    const cCtx = cCanvas.getContext('2d');
+    let particles = [];
+    let animRunning = false;
+    function resizeConfetti() {
+      cCanvas.width = window.innerWidth;
+      cCanvas.height = window.innerHeight;
+    }
+    resizeConfetti();
+    window.addEventListener('resize', resizeConfetti);
+
+    function launchConfetti(count = 120) {
+      const colors = ['#edbb00', '#a50044', '#ff6b9d', '#ffffff', '#004d98'];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 140,
+          y: window.innerHeight * 0.55,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -(Math.random() * 11 + 5),
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (!animRunning) {
+        animRunning = true;
+        stepConfetti();
+      }
+    }
+
+    function stepConfetti() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      particles = particles.filter((p) => p.life > 0.02);
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.rot += p.vr;
+        p.life -= 0.012;
+        cCtx.save();
+        cCtx.globalAlpha = p.life;
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cCtx.restore();
+      });
+      if (particles.length > 0) {
+        requestAnimationFrame(stepConfetti);
+      } else {
+        animRunning = false;
+      }
+    }
+
+    // 7. Убегающая кнопка "Non" (работает и на iPhone touch, и на мыши)
     const noBtn = document.getElementById('noBtn');
     const yesBtn = document.getElementById('yesBtn');
     const result = document.getElementById('result');
 
-    function dodge() {
-      const x = (Math.random() - 0.5) * 190;
-      const y = (Math.random() - 0.5) * 75;
+    function dodge(e) {
+      if (e) e.preventDefault();
+      const x = (Math.random() - 0.5) * 180;
+      const y = (Math.random() - 0.5) * 70;
       noBtn.style.transform = `translate(${x}px, ${y}px)`;
     }
-    noBtn.addEventListener('pointerenter', dodge);
-    noBtn.addEventListener('click', (e) => { e.preventDefault(); dodge(); });
+    noBtn.addEventListener('touchstart', dodge, { passive: false });
+    noBtn.addEventListener('mouseenter', dodge);
+    noBtn.addEventListener('click', dodge);
+
     yesBtn.addEventListener('click', () => {
       result.style.display = 'block';
       noBtn.style.display = 'none';
+      launchConfetti(140);
     });
   </script>
 </body>
